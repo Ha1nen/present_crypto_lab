@@ -37,6 +37,7 @@ jobs:
               -r report_html.html \
               -J report_json.json \
               -w report_md.md \
+              -x report.xml \
               -c rules.tsv || true
 
       - name: Upload ZAP Report
@@ -48,3 +49,18 @@ jobs:
             zap-out/report_html.html
             zap-out/report_json.json
             zap-out/report_md.md
+            zap-out/report.xml
+
+      - name: Import ZAP XML to DefectDojo
+        if: always()
+        run: |
+          curl -s -X POST "${{ secrets.DEFECTDOJO_URL }}/api/v2/import-scan/" \
+            -H "Authorization: Token ${{ secrets.DEFECTDOJO_API_TOKEN }}" \
+            -H "bypass-tunnel-reminder: true" \
+            -H "User-Agent: Mozilla/5.0" \
+            -F "scan_type=ZAP Scan" \
+            -F "file=@zap-out/report.xml" \
+            -F "product_name=present_crypto_lab" \
+            -F "engagement_name=CI" \
+            -F "auto_create_context=true" \
+            -F "minimum_severity=Low"
